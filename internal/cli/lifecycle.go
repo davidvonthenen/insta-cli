@@ -716,9 +716,13 @@ func (s *session) Down(ctx context.Context) error {
 			}
 		}
 	}
-	if err := s.stopOwnedServices(ctx); err != nil {
-		return err
-	}
+
+	// we want to be able to clean up even if the local services fail to shutdown
+	// it's entirely possible the service crashed or never started in the first place
+	// if err := s.stopOwnedServices(ctx); err != nil {
+	// 	return err
+	// }
+
 	var failures []error
 	for _, name := range owned {
 		record := stack.Platforms[name]
