@@ -202,7 +202,6 @@ func (c Cluster) Ready() bool {
 type Connection struct {
 	Host string `json:"host"`
 	Port int    `json:"port"`
-	SSL  bool   `json:"ssl"`
 }
 
 func (c Cluster) Connection() (Connection, error) {
@@ -252,7 +251,7 @@ func (c Cluster) Connection() (Connection, error) {
 
 func parseConnection(value string) (Connection, error) {
 	if net.ParseIP(value) != nil {
-		return Connection{Host: value, Port: 9200, SSL: true}, nil
+		return Connection{Host: value, Port: 9200}, nil
 	}
 	if !strings.Contains(value, "://") {
 		value = "https://" + value
@@ -268,7 +267,7 @@ func parseConnection(value string) (Connection, error) {
 			return Connection{}, errors.New("OpenSearch API returned an invalid port")
 		}
 	}
-	return Connection{Host: u.Hostname(), Port: port, SSL: true}, nil
+	return Connection{Host: u.Hostname(), Port: port}, nil
 }
 
 // Create makes exactly one POST. The caller must journal the pending request

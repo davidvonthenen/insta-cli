@@ -37,7 +37,7 @@ func lifecycleClient(handler func(http.ResponseWriter, *http.Request)) *http.Cli
 func newLifecycleSession(t *testing.T, mode string) *session {
 	t.Helper()
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	for _, key := range []string{"OPENSEARCH_HOST", "OPENSEARCH_PORT", "OPENSEARCH_USER", "OPENSEARCH_PASSWORD", "OPENSEARCH_SSL", "INSTA_OPENSEARCH_MODE", "INSTA_ASSISTANT_API_KEY", "INSTA_ASSISTANT_MODEL"} {
+	for _, key := range []string{"OPENSEARCH_HOST", "OPENSEARCH_PORT", "OPENSEARCH_USER", "OPENSEARCH_PASSWORD", "INSTA_OPENSEARCH_MODE", "INSTA_ASSISTANT_API_KEY", "INSTA_ASSISTANT_MODEL"} {
 		t.Setenv(key, "")
 		if err := os.Unsetenv(key); err != nil {
 			t.Fatal(err)
@@ -62,7 +62,7 @@ func newLifecycleSession(t *testing.T, mode string) *session {
 	p.Stack().Config["opensearch.mode"] = mode
 	p.Stack().ApprovedManifest = "fixture-reviewed-hash"
 	m := &manifest.Manifest{SchemaVersion: 1, ID: "rag-retrieval", Name: "Fixture", Runtime: manifest.Runtime{Kind: "python", Python: "3.12", Requirements: "support/requirements.txt"}, Config: map[string]manifest.Definition{
-		"OPENSEARCH_HOST": {}, "OPENSEARCH_USER": {}, "OPENSEARCH_PASSWORD": {Secret: true}, "OPENSEARCH_PORT": {Type: "integer", Default: "9200"}, "OPENSEARCH_SSL": {Type: "boolean", Default: "true"},
+		"OPENSEARCH_HOST": {}, "OPENSEARCH_USER": {}, "OPENSEARCH_PASSWORD": {Secret: true}, "OPENSEARCH_PORT": {Type: "integer", Default: "9200"},
 	}, Platforms: map[string]manifest.Platform{"opensearch": {Provider: "instaclustr-opensearch", Request: "deploy-opensearch.json"}}, Services: map[string]manifest.Service{}, Lifecycle: manifest.Lifecycle{Up: []manifest.Step{{Platform: "opensearch", Action: "ensure"}}}}
 	a := New(strings.NewReader(""), io.Discard, io.Discard)
 	a.ConfirmFunc = func(string) error { return nil }
@@ -183,7 +183,7 @@ func TestLifecycleProvisionJournalReconcileAndCleanup(t *testing.T) {
 		if !ok || user != "fixture-data-user" || password != "fixture-data-secret" {
 			t.Error("wrong application credentials")
 		}
-		if r.URL.Host != "cluster.example.com:9200" || r.URL.Path != "/_cluster/health" {
+		if r.URL.Scheme != "https" || r.URL.Host != "cluster.example.com:9200" || r.URL.Path != "/_cluster/health" {
 			t.Error("wrong data-plane endpoint")
 		}
 		_, _ = io.WriteString(w, `{"status":"green"}`)
@@ -200,6 +200,10 @@ func TestLifecycleProvisionJournalReconcileAndCleanup(t *testing.T) {
 	record := s.Project.Stack().Platforms["opensearch"]
 	if record.ID != lifecycleID || !record.Owned || record.Status != "ready" {
 		t.Fatal("missing readiness or ownership")
+	}
+	outputs := s.Project.Stack().Outputs
+	if len(outputs) != 2 || outputs["OPENSEARCH_HOST"] != "cluster.example.com" || outputs["OPENSEARCH_PORT"] != "9200" {
+		t.Fatalf("unexpected connection outputs: %v", outputs)
 	}
 	b, _ := os.ReadFile(filepath.Join(s.Root, ".insta", "project.json"))
 	if strings.Contains(string(b), "fixture-data-secret") || strings.Contains(string(b), "fixture-provision-secret") {
@@ -264,6 +268,52 @@ func TestLifecycleAttachDoesNotNeedManagementOrDeleteSharedCluster(t *testing.T)
 	}
 	if s.Project.Stack().Platforms["opensearch"] == nil || s.Project.Stack().Config["OPENSEARCH_HOST"] != "existing.example.com" {
 		t.Fatal("shared configuration not preserved")
+	}
+}
+
+// Historical stack/output values are inert once the lab manifest drops the
+// retired setting. Neither they nor stale shell exports may disable TLS.
+func TestDataPlaneHTTPSWithoutSSLSetting(t *testing.T) {
+	s := newLifecycleSession(t, "attach")
+	stack := s.Project.Stack()
+	stack.Config["OPENSEARCH_HOST"] = "existing.example.com"
+	stack.Config["OPENSEARCH_USER"] = "existing-user"
+	if err := state.SaveSecrets(s.Project.ID, "dev", map[string]string{"OPENSEARCH_PASSWORD": "existing-password"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"OPENSEARCH_SSL", "OPENSEARCH_USE_SSL"} {
+		t.Setenv(key, "false")
+		stack.Config[key] = "false"
+		stack.Outputs[key] = "true"
+	}
+	if err := s.Refresh(); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"OPENSEARCH_SSL", "OPENSEARCH_USE_SSL"} {
+		if _, ok := s.Values[key]; ok {
+			t.Fatalf("retired configuration %s was resolved", key)
+		}
+		if _, ok := s.View[key]; ok {
+			t.Fatalf("retired configuration %s was displayed", key)
+		}
+	}
+	requests := 0
+	s.App.DataClient = lifecycleClient(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		if r.URL.Scheme != "https" || r.URL.Host != "existing.example.com:9200" {
+			t.Errorf("wrong data-plane endpoint: %s", r.URL)
+		}
+		user, password, ok := r.BasicAuth()
+		if !ok || user != "existing-user" || password != "existing-password" {
+			t.Error("wrong application credentials")
+		}
+		_, _ = io.WriteString(w, `{"status":"green","timed_out":false}`)
+	})
+	if err := s.checkDataPlane(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if requests != 1 {
+		t.Fatalf("expected one authenticated HTTPS health request; got %d", requests)
 	}
 }
 

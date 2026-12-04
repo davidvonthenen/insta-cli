@@ -27,7 +27,7 @@ var taskDisplays = map[string]map[string]taskDisplay{
 		"governance-tiering":        {"Governed retrieval and audit", "Apply document tier labels and retrieval policies, then inspect evidence boundaries and audit records.", 6},
 		"operationalize-production": {"Operational policies and retention", "Inspect policy history and operational checks, including audit retention that can schedule index deletion.", 7},
 	},
-	"agentic-rag": {
+	"agentic-moe": {
 		"introduction":       {"Architecture and readiness", "Explore the specialist-agent architecture and check Python syntax before running live requests.", 1},
 		"news-agent":         {"News specialist", "Combine historical news retrieval with current reporting through MCP, then inspect citations and release decisions.", 2},
 		"financials-agent":   {"Financial specialist", "Combine company filings with market data through MCP; inspect issuer identity, timestamps, and audit evidence.", 3},

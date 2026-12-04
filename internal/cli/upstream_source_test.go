@@ -177,7 +177,7 @@ func TestNewRejectsIncompleteRepositoryLabBeforePublishing(t *testing.T) {
 			files["insta.yaml"] = strings.Replace(files["insta.yaml"], "schema_version: 1", "schema_version: 2", 1)
 		},
 		"different lab id": func(files map[string]string) {
-			files["insta.yaml"] = strings.Replace(files["insta.yaml"], "id: rag-retrieval", "id: agentic-rag", 1)
+			files["insta.yaml"] = strings.Replace(files["insta.yaml"], "id: rag-retrieval", "id: agentic-moe", 1)
 		},
 		"missing requirements":   func(files map[string]string) { delete(files, "support/requirements.txt") },
 		"missing task blueprint": func(files map[string]string) { delete(files, "tasks/check.md") },

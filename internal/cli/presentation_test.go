@@ -100,7 +100,7 @@ func TestHelpAndCatalogOfferRunnableNextSteps(t *testing.T) {
 		t.Fatal(diagnostics.String())
 	}
 	catalog := out.String()
-	for _, expected := range []string{"rag-retrieval", "agentic-rag", "keyword", "MCP", "Create a project: insta new <working-copy> --lab <lab-id>"} {
+	for _, expected := range []string{"rag-retrieval", "agentic-moe", "keyword", "MCP", "Create a project: insta new <working-copy> --lab <lab-id>"} {
 		if !strings.Contains(catalog, expected) {
 			t.Fatalf("catalog missing %q: %s", expected, catalog)
 		}
@@ -152,7 +152,7 @@ func TestLegacyTaskCatalogDescriptionsAndOrder(t *testing.T) {
 			lastTitle:  "Operational policies and retention",
 		},
 		{
-			labID:      "agentic-rag",
+			labID:      "agentic-moe",
 			orderedIDs: "introduction,news-agent,financials-agent,orchestrator-agent,client",
 			firstTitle: "Architecture and readiness",
 			lastTitle:  "Agent conversation",

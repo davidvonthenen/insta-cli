@@ -240,7 +240,7 @@ func TestConnectionUsesObservedDNSAndNeverInventsPassword(t *testing.T) {
 		t.Fatal(err)
 	}
 	conn, err := c.Connection()
-	if err != nil || conn.Host != "cluster.example.com" || conn.Port != 9201 || !conn.SSL {
+	if err != nil || conn.Host != "cluster.example.com" || conn.Port != 9201 {
 		t.Fatalf("wrong connection: %+v %v", conn, err)
 	}
 	u, p := c.Credentials()

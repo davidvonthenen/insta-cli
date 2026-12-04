@@ -121,7 +121,7 @@ func bootstrapHarnessWithArchive(t *testing.T, archive []byte) (*App, *bytes.Buf
 }
 
 func TestNewFromPinnedArchiveCreatesManagedProjectWithoutCodex(t *testing.T) {
-	for _, labID := range []string{"rag-retrieval", "agentic-rag"} {
+	for _, labID := range []string{"rag-retrieval", "agentic-moe"} {
 		t.Run(labID, func(t *testing.T) {
 			a, output, diagnostic, trace, requests := bootstrapHarness(t)
 			name := "project-" + labID
@@ -210,7 +210,7 @@ func TestNewFromPinnedArchiveCreatesManagedProjectWithoutCodex(t *testing.T) {
 func TestNewIncompleteRuntimeResumesThroughUp(t *testing.T) {
 	a, output, diagnostic, trace, requests := bootstrapHarness(t)
 	t.Setenv("TEST_PYTHON_FAIL", "yes")
-	if code := a.Execute(context.Background(), []string{"new", "retry-agentic", "--lab", "agentic-rag", "--json"}); code != 3 {
+	if code := a.Execute(context.Background(), []string{"new", "retry-agentic", "--lab", "agentic-moe", "--json"}); code != 3 {
 		t.Fatalf("incomplete bootstrap exit=%d\n%s\n%s", code, output, diagnostic)
 	}
 	root, _ := filepath.Abs("retry-agentic")

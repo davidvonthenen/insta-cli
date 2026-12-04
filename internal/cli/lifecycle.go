@@ -284,7 +284,7 @@ func (s *session) ensurePlatform(ctx context.Context, name string) error {
 		if err := s.publishConnection(c); err != nil {
 			return err
 		}
-		user, password, _ := s.connectionKeys()
+		user, password := s.connectionKeys()
 		if err := config.Require(s.Values, "OPENSEARCH_HOST", user, password); err != nil {
 			if c.Status != "RUNNING" {
 				return &platform.ReadinessPendingError{Message: "waiting for OpenSearch application credentials"}
@@ -391,22 +391,19 @@ func (s *session) reconcilePending(ctx context.Context, name string, p *platform
 	return s.storePlatformCredentials(c)
 }
 
-func (s *session) connectionKeys() (user, password, ssl string) {
-	user, password, ssl = "OPENSEARCH_USER", "OPENSEARCH_PASSWORD", "OPENSEARCH_SSL"
+func (s *session) connectionKeys() (user, password string) {
+	user, password = "OPENSEARCH_USER", "OPENSEARCH_PASSWORD"
 	if _, ok := s.Manifest.Config["OPENSEARCH_USERNAME"]; ok {
 		user = "OPENSEARCH_USERNAME"
 	}
 	if _, ok := s.Manifest.Config["OPENSEARCH_PASS"]; ok {
 		password = "OPENSEARCH_PASS"
 	}
-	if _, ok := s.Manifest.Config["OPENSEARCH_USE_SSL"]; ok {
-		ssl = "OPENSEARCH_USE_SSL"
-	}
 	return
 }
 
 func (s *session) storePlatformCredentials(c platform.Cluster) error {
-	userKey, passwordKey, _ := s.connectionKeys()
+	userKey, passwordKey := s.connectionKeys()
 	user, password := c.Credentials()
 	if s.Secrets == nil {
 		s.Secrets = map[string]string{}
@@ -428,8 +425,7 @@ func (s *session) publishConnection(c platform.Cluster) error {
 	if err != nil {
 		return err
 	}
-	_, _, sslKey := s.connectionKeys()
-	outputs := map[string]string{"OPENSEARCH_HOST": connection.Host, "OPENSEARCH_PORT": strconv.Itoa(connection.Port), sslKey: strconv.FormatBool(connection.SSL)}
+	outputs := map[string]string{"OPENSEARCH_HOST": connection.Host, "OPENSEARCH_PORT": strconv.Itoa(connection.Port)}
 	for key, observed := range outputs {
 		view := s.View[key]
 		if (view.Source == "shell" || view.Source == "stack" || view.Source == "secret store") && s.Values[key] != "" && s.Values[key] != observed {
@@ -448,8 +444,8 @@ func (s *session) publishConnection(c platform.Cluster) error {
 // DataRequest is shared by health and index-evidence checks. It uses application
 // credentials, standard TLS verification, a fixed endpoint, and no redirects.
 func (s *session) DataRequest(ctx context.Context, method, path string, body io.Reader) (*http.Response, error) {
-	userKey, passwordKey, sslKey := s.connectionKeys()
-	for _, key := range []string{"OPENSEARCH_HOST", "OPENSEARCH_PORT", sslKey} {
+	userKey, passwordKey := s.connectionKeys()
+	for _, key := range []string{"OPENSEARCH_HOST", "OPENSEARCH_PORT"} {
 		if observed := s.Project.Stack().Outputs[key]; observed != "" && s.Values[key] != observed {
 			return nil, fmt.Errorf("%s conflicts with the recorded platform endpoint; remove the override or use a separate project", key)
 		}
@@ -476,11 +472,9 @@ func (s *session) DataRequest(ctx context.Context, method, path string, body io.
 	if !strings.HasPrefix(path, "/") || strings.HasPrefix(path, "//") || strings.ContainsAny(path, "\r\n") {
 		return nil, errors.New("invalid data-plane request path")
 	}
-	scheme := "https"
-	if s.Values[sslKey] == "false" {
-		scheme = "http"
-	}
-	base := scheme + "://" + net.JoinHostPort(host, port)
+	// Managed OpenSearch endpoints require TLS; the lab no longer exposes a
+	// transport toggle. Never downgrade authenticated requests to plaintext.
+	base := "https://" + net.JoinHostPort(host, port)
 	relative, err := url.ParseRequestURI(path)
 	if err != nil || relative.IsAbs() || relative.Host != "" {
 		return nil, errors.New("invalid data-plane request path")
@@ -748,8 +742,8 @@ func (s *session) Down(ctx context.Context) error {
 			continue
 		}
 		delete(stack.Platforms, name)
-		user, password, ssl := s.connectionKeys()
-		for _, key := range []string{"OPENSEARCH_HOST", "OPENSEARCH_PORT", user, password, ssl} {
+		user, password := s.connectionKeys()
+		for _, key := range []string{"OPENSEARCH_HOST", "OPENSEARCH_PORT", user, password} {
 			delete(stack.Outputs, key)
 			delete(s.Secrets, "provider."+key)
 		}

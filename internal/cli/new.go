@@ -61,9 +61,9 @@ func (a *App) addNew(root *cobra.Command) {
 			chosen = defaultLab()
 		}
 		if chosen == "" {
-			answer, e := a.Ask("Lab [rag-retrieval / agentic-rag]: ", false)
+			answer, e := a.Ask("Lab [rag-retrieval / agentic-moe]: ", false)
 			if e != nil {
-				return failure("input_required", 2, errors.New("choose a lab with --lab rag-retrieval or --lab agentic-rag"))
+				return failure("input_required", 2, errors.New("choose a lab with --lab rag-retrieval or --lab agentic-moe"))
 			}
 			chosen = answer
 		}
@@ -176,7 +176,7 @@ func (a *App) addNew(root *cobra.Command) {
 		}
 		return a.Result(map[string]any{"project": destination, "lab": chosen, "stack": "dev", "source": snapshot.Provenance, "runtime": "ready"}, fmt.Sprintf("Created %s from %s\n\nNext:\n  cd %s\n  insta config\n  insta up\n  insta exec", args[0], chosen, args[0]))
 	}}
-	cmd.Flags().StringVar(&labID, "lab", "", "Lab template: rag-retrieval or agentic-rag")
+	cmd.Flags().StringVar(&labID, "lab", "", "Lab template: rag-retrieval or agentic-moe")
 	root.AddCommand(cmd)
 }
 func addIgnoreRules(root string) error {

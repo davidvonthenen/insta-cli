@@ -17,7 +17,7 @@ type Repository struct {
 // DefaultRepository follows the repository explicitly selected by the user.
 var DefaultRepository = Repository{
 	Origin: "https://github.com/davidvonthenen/labs-mirror",
-	Branch: "main",
+	Branch: "rename-agenticrag-to-agenticmoe",
 	Tag:    "", // e.g. "v1.0.0"; takes priority over Branch when set.
 }
 
@@ -31,7 +31,7 @@ type Lab struct {
 func Catalog() []Lab {
 	return []Lab{
 		{ID: "rag-retrieval", Name: "RAG Retrieval", Description: "Compare vector, keyword, and hybrid search in OpenSearch. Add metadata filters, reranking, governance, and operational checks to a RAG application.", SourcePath: "rag-retrieval"},
-		{ID: "agentic-rag", Name: "Agentic RAG", Description: "Build news and financial specialists, connect live tools through MCP, and route requests through an orchestrator with evidence and audit trails.", SourcePath: "agentic-rag"},
+		{ID: "agentic-moe", Name: "Agentic MoE", Description: "Build news and financial specialists, connect live tools through MCP, and route requests through an orchestrator with evidence and audit trails.", SourcePath: "agentic-moe"},
 	}
 }
 

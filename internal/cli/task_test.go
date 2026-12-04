@@ -143,7 +143,7 @@ func TestTaskConditionalCredentialsAndObservedIndexContents(t *testing.T) {
 	s.Values["OPENAI_API_KEY"] = ""
 	s.Values["OPENAI_MODEL"] = "fixture-model"
 	s.Values["LLM_PROVIDER"] = "openai"
-	for key, value := range map[string]string{"OPENSEARCH_HOST": "cluster.example.com", "OPENSEARCH_USER": "fixture-user", "OPENSEARCH_PASSWORD": "fixture-password", "OPENSEARCH_PORT": "9200", "OPENSEARCH_SSL": "true", "OPENSEARCH_INDEX": ""} {
+	for key, value := range map[string]string{"OPENSEARCH_HOST": "cluster.example.com", "OPENSEARCH_USER": "fixture-user", "OPENSEARCH_PASSWORD": "fixture-password", "OPENSEARCH_PORT": "9200", "OPENSEARCH_INDEX": ""} {
 		s.Manifest.Config[key] = manifest.Definition{Secret: key == "OPENSEARCH_PASSWORD"}
 		s.Values[key] = value
 	}
@@ -161,7 +161,7 @@ func TestTaskConditionalCredentialsAndObservedIndexContents(t *testing.T) {
 	count, requests := 0, 0
 	s.App.DataClient = lifecycleClient(func(w http.ResponseWriter, r *http.Request) {
 		requests++
-		if r.Method != http.MethodGet || r.URL.Path != "/fixture-index/_count" {
+		if r.Method != http.MethodGet || r.URL.Scheme != "https" || r.URL.Host != "cluster.example.com:9200" || r.URL.Path != "/fixture-index/_count" {
 			t.Errorf("wrong index evidence request: %s %s", r.Method, r.URL)
 		}
 		if count == 0 {
